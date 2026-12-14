@@ -342,5 +342,128 @@ var ColorSwapper = (function () {
         }
     }
 
-    return { swap: swap, pickColor: pickColor };
+    /* ---------- Eyedropper picking ----------
+     * A panel can't see clicks on the canvas, so picking borrows
+     * Illustrator's Eyedropper tool: with nothing selected, clicking a color
+     * with it sets the document's default fill and stroke. beginPick() clears
+     * the selection, sets those defaults to marker colors and switches to the
+     * Eyedropper; the panel then calls pollPick() until they change, and
+     * endPick() puts the selection, defaults and tool back.
+     */
+
+    var pickState = null;
+
+    function signature(color) {
+        if (!color) return "none";
+        var rgb = colorToRgb(color);
+        return color.typename + ":" + (rgb ? [Math.round(rgb[0]), Math.round(rgb[1]), Math.round(rgb[2])].join(",") : "");
+    }
+
+    function rgbColor(r, g, b) {
+        var c = new RGBColor();
+        c.red = r;
+        c.green = g;
+        c.blue = b;
+        return c;
+    }
+
+    function selectTool(name) {
+        try {
+            app.selectTool(name);
+            return true;
+        } catch (e) {
+            return false;
+        }
+    }
+
+    function endPick() {
+        var s = pickState;
+        pickState = null;
+        if (!s) return;
+        var doc = s.doc;
+        // Deselect before restoring defaults, or they'd be applied to the selection.
+        try { doc.selection = null; } catch (e1) {}
+        try { doc.defaultFillColor = s.fill; } catch (e2) {}
+        try { doc.defaultStrokeColor = s.stroke; } catch (e3) {}
+        try { doc.defaultFilled = s.filled; } catch (e4) {}
+        try { doc.defaultStroked = s.stroked; } catch (e5) {}
+        try { if (s.selection.length) doc.selection = s.selection; } catch (e6) {}
+        selectTool("Adobe Select Tool");
+    }
+
+    function beginPick() {
+        try {
+            if (pickState) endPick();
+            if (app.documents.length === 0) return fail("No document is open.");
+            var doc = app.activeDocument;
+
+            var saved = [];
+            var sel = doc.selection;
+            if (sel && sel.typename !== "TextRange") {
+                for (var i = 0; i < sel.length; i++) saved.push(sel[i]);
+            }
+
+            // Deselect before reading the defaults: with several objects
+            // selected they report mixed values, and reading them throws.
+            doc.selection = null;
+
+            pickState = {
+                doc: doc,
+                selection: saved,
+                fill: doc.defaultFillColor,
+                stroke: doc.defaultStrokeColor,
+                filled: doc.defaultFilled,
+                stroked: doc.defaultStroked
+            };
+            // Unlikely marker colors, so any click with the eyedropper changes them.
+            doc.defaultFillColor = rgbColor(1, 2, 3);
+            doc.defaultStrokeColor = rgbColor(3, 2, 1);
+            pickState.fillSig = signature(doc.defaultFillColor);
+            pickState.strokeSig = signature(doc.defaultStrokeColor);
+
+            var toolOk = selectTool("Adobe Eyedropper Tool");
+            app.redraw();
+            return toJSON({ ok: true, tool: toolOk });
+        } catch (e) {
+            // pickState is null if the failure came before the defaults were saved.
+            if (pickState) {
+                endPick();
+            } else {
+                try { if (saved && saved.length) doc.selection = saved; } catch (e2) {}
+            }
+            return fail(e.message + (e.line ? " (line " + e.line + ")" : ""));
+        }
+    }
+
+    // which: "fill" | "stroke". Returns {ok, done[, hex]}.
+    function pollPick(which) {
+        if (!pickState) return fail("Picking was cancelled.");
+        try {
+            var doc = pickState.doc;
+            var fill = doc.defaultFillColor, stroke = doc.defaultStrokeColor;
+            if (signature(fill) === pickState.fillSig && signature(stroke) === pickState.strokeSig) {
+                return toJSON({ ok: true, done: false });
+            }
+            var rgb = colorToRgb(which === "stroke" ? stroke : fill);
+            endPick();
+            if (!rgb) return fail("That " + which + " isn't a solid color.");
+            return toJSON({ ok: true, done: true, hex: rgbToHex(rgb) });
+        } catch (e) {
+            endPick();
+            return fail(e.message);
+        }
+    }
+
+    function cancelPick() {
+        endPick();
+        return toJSON({ ok: true });
+    }
+
+    return {
+        swap: swap,
+        pickColor: pickColor,
+        beginPick: beginPick,
+        pollPick: pollPick,
+        cancelPick: cancelPick
+    };
 })();

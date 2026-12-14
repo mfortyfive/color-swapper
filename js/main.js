@@ -45,8 +45,72 @@
     return /^[0-9a-f]{6}$/i.test(v) ? "#" + v.toLowerCase() : null;
   }
 
+  /* ---------- Eyedropper picking ---------- */
+
+  var PICK_POLL_MS = 200;
+  var PICK_TIMEOUT_MS = 60000;
+  var picking = null; // { control, which, deadline, timer }
+
+  function setPickingUI(control, on) {
+    control.pick.classList.toggle("picking", on);
+  }
+
+  function stopPicking(cancelInHost) {
+    if (!picking) return;
+    clearTimeout(picking.timer);
+    setPickingUI(picking.control, false);
+    picking = null;
+    if (cancelInHost) callHost("ColorSwapper.cancelPick()");
+  }
+
+  function pollPick(session) {
+    session.timer = setTimeout(function () {
+      callHost('ColorSwapper.pollPick("' + session.which + '")').then(function (res) {
+        if (picking !== session) return; // cancelled meanwhile
+        if (!res.ok) {
+          stopPicking(false);
+          showStatus(res.error, true);
+        } else if (res.done) {
+          stopPicking(false);
+          session.control.set(res.hex);
+          showStatus("Picked " + session.which + " " + res.hex.toUpperCase() + ".");
+        } else if (Date.now() > session.deadline) {
+          stopPicking(true);
+          showStatus("Picking timed out.");
+        } else {
+          pollPick(session);
+        }
+      });
+    }, PICK_POLL_MS);
+  }
+
+  function startPicking(control, which) {
+    var wasSame = picking && picking.control === control;
+    stopPicking(true);
+    if (wasSame) {
+      showStatus("Picking cancelled.");
+      return;
+    }
+    callHost("ColorSwapper.beginPick()").then(function (res) {
+      if (!res.ok) {
+        showStatus(res.error, true);
+        return;
+      }
+      var session = { control: control, which: which, deadline: Date.now() + PICK_TIMEOUT_MS };
+      picking = session;
+      setPickingUI(control, true);
+      showStatus(res.tool
+        ? "Click a color in your artwork to pick its " + which + ". Click the eyedropper again to cancel."
+        : "Choose Illustrator's Eyedropper tool (I), then click a color.");
+      pollPick(session);
+    });
+  }
+
+  /* ---------- Color inputs ---------- */
+
   function bindColor(key) {
     var picker = $(key + "Picker"), hex = $(key + "Hex"), pick = $(key + "Pick");
+    var control;
 
     function set(value) {
       picker.value = value;
@@ -55,7 +119,10 @@
       save();
     }
 
+    // The swatch is a native color input: clicking it opens the color dialog.
+    picker.addEventListener("click", function () { stopPicking(true); });
     picker.addEventListener("input", function () { set(picker.value); });
+    picker.addEventListener("change", function () { set(picker.value); });
     hex.addEventListener("input", function () {
       var v = normalizeHex(hex.value);
       hex.classList.toggle("invalid", !v);
@@ -64,18 +131,11 @@
     hex.addEventListener("blur", function () { set(picker.value); });
 
     pick.addEventListener("click", function (ev) {
-      var which = ev.shiftKey ? "stroke" : "fill";
-      callHost('ColorSwapper.pickColor("' + which + '")').then(function (res) {
-        if (res.ok) {
-          set(res.hex);
-          showStatus("Picked " + which + " " + res.hex.toUpperCase() + ".");
-        } else {
-          showStatus(res.error, true);
-        }
-      });
+      startPicking(control, ev.shiftKey ? "stroke" : "fill");
     });
 
-    return { get: function () { return picker.value; }, set: set };
+    control = { get: function () { return picker.value; }, set: set, pick: pick };
+    return control;
   }
 
   var from = bindColor("from");
@@ -141,7 +201,16 @@
     return n + " " + word + (n === 1 ? "" : "s");
   }
 
+  document.addEventListener("keydown", function (ev) {
+    if (ev.key === "Escape" && picking) {
+      stopPicking(true);
+      showStatus("Picking cancelled.");
+    }
+  });
+  window.addEventListener("beforeunload", function () { stopPicking(true); });
+
   $("swap").addEventListener("click", function () {
+    stopPicking(true);
     var opts = readForm();
     if (!opts.fills && !opts.strokes) {
       showStatus("Turn on fills, strokes or both.", true);

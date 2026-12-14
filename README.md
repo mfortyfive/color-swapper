@@ -4,7 +4,7 @@ An Illustrator panel (CEP extension) that replaces one color with another in the
 
 ## Features
 
-- **Find / Replace colors**: color picker, hex field, or **Pick** from the selected object's fill (Shift-click **Pick** for its stroke).
+- **Find / Replace colors**: click the swatch to choose a color in a color dialog, type a hex code, or click the eyedropper button and then click any color in your artwork (Shift-click the eyedropper to pick a stroke instead of a fill). Picking borrows Illustrator's Eyedropper tool and afterwards restores your selection, toolbar colors and the Selection tool. Click the eyedropper again or press Esc to cancel.
 - **Tolerance**: also matches near colors (0% = exact, measured as distance in RGB).
 - **Scope**: the current selection (including inside groups, compound paths and selected text) or the whole document.
 - **Apply to**: fills, strokes and text characters, each switchable.

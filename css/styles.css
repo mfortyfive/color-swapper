@@ -34,14 +34,14 @@ main {
 
 .color-row {
   display: grid;
-  grid-template-columns: 52px 28px 1fr auto;
+  grid-template-columns: 52px 28px 1fr 28px;
   align-items: center;
   gap: 6px;
 }
 
 .label, legend, .field label { color: var(--muted); }
 
-input[type="color"] {
+.swatch {
   width: 28px;
   height: 24px;
   padding: 0;
@@ -50,8 +50,24 @@ input[type="color"] {
   background: none;
   cursor: pointer;
 }
-input[type="color"]::-webkit-color-swatch-wrapper { padding: 2px; }
-input[type="color"]::-webkit-color-swatch { border: none; border-radius: 2px; }
+.swatch::-webkit-color-swatch-wrapper { padding: 2px; }
+.swatch::-webkit-color-swatch { border: none; border-radius: 2px; }
+.swatch:hover { border-color: var(--fg); }
+
+.pick {
+  width: 28px;
+  padding: 0;
+  border-radius: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pick.picking {
+  color: var(--accent);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
 
 input[type="text"] {
   width: 100%;
