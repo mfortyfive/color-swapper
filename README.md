@@ -4,12 +4,26 @@ An Illustrator panel (CEP extension) that replaces one color with another in the
 
 ## Features
 
+The panel has two modes, switched with the tabs at the top: **Replace** swaps one color for another, and **Shift** moves every color by a set amount.
+
+### Replace
+
 - **Find / Replace colors**: click the swatch to choose a color in a color dialog, type a hex code, or click the eyedropper button and then click any color in your artwork (Shift-click the eyedropper to pick a stroke instead of a fill). Picking borrows Illustrator's Eyedropper tool and afterwards restores your selection, toolbar colors and the Selection tool. Click the eyedropper again or press Esc to cancel.
 - **Tolerance**: also matches near colors (0% = exact, measured as distance in RGB).
+
+### Shift
+
+- Pick a color model, **RGB**, **CMYK** or **HSB**, and set how much to add to or subtract from each channel with the sliders or number fields: RGB −255 to +255, CMYK −100 to +100 percentage points, hue −180° to +180° (it wraps around the color wheel), saturation and brightness −100 to +100. Values stop at each channel's limits.
+- **Preview**: a chip for each distinct color in the scope (up to 32), showing the current color on top and the shifted color below. It updates as you move the sliders, using the same math as the real shift. It reloads the colors when you switch to Shift, change Scope or Apply to, come back to the panel, or click **Refresh**.
+- Double-click a slider to reset it to 0, or click **Reset** for all of them.
+- Every solid color in the scope is shifted, not only one color.
+
+### Both modes
+
 - **Scope**: the current selection (including inside groups, compound paths and selected text) or the whole document.
 - **Apply to**: fills, strokes and text characters, each switchable.
 - Locked and hidden objects and layers are left alone when working on the whole document.
-- Works in RGB and CMYK documents. RGB, CMYK, grayscale, Lab and spot colors are all matched; the new color is created in the document's color mode.
+- Works in RGB and CMYK documents. RGB, CMYK, grayscale, Lab and spot colors are all read; changed colors are created in the document's color mode.
 - Follows Illustrator's light/dark UI theme and remembers your last settings.
 
 ## Install (development)
@@ -40,7 +54,7 @@ To remove it: `.\install.ps1 -Uninstall`.
 ## Limitations
 
 - Gradients, patterns, symbols' contents, placed images and live effects aren't changed.
-- A replaced spot color becomes a process color.
+- A replaced or shifted spot or grayscale color becomes a process color.
 - Large text frames are processed character by character, which can be slow.
 - The whole swap is one undo step (Ctrl+Z).
 

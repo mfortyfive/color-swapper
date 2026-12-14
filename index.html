@@ -7,32 +7,59 @@
 </head>
 <body>
   <main>
-    <div class="color-row">
-      <span class="label">Find</span>
-      <input type="color" class="swatch" id="fromPicker" title="Choose a color" aria-label="Find color">
-      <input type="text" id="fromHex" maxlength="7" spellcheck="false" aria-label="Find color hex">
-      <button type="button" class="pick" id="fromPick" title="Click, then click a color in your artwork (Shift: stroke)" aria-label="Pick Find color from artwork">
-        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M13.3 2.7a2 2 0 0 0-2.8 0L8.9 4.3 8.2 3.6 7.1 4.7l.7.7-5.1 5.1a1 1 0 0 0-.3.6l-.3 2.3-.6.6 1.1 1.1.6-.6 2.3-.3a1 1 0 0 0 .6-.3l5.1-5.1.7.7 1.1-1.1-.7-.7 1.6-1.6a2 2 0 0 0 0-2.8ZM5.3 12.4l-1.9.3.3-1.9 5.1-5.1 1.6 1.6Z"/></svg>
-      </button>
+    <div class="tabs" role="tablist" aria-label="Mode">
+      <button type="button" role="tab" class="tab" data-mode="replace" aria-selected="true">Replace</button>
+      <button type="button" role="tab" class="tab" data-mode="shift" aria-selected="false">Shift</button>
     </div>
 
-    <div class="flip-row">
-      <button type="button" id="flip" title="Swap Find and Replace">&#8645;</button>
-    </div>
+    <section class="pane" id="replacePane" role="tabpanel">
+      <div class="color-row">
+        <span class="label">Find</span>
+        <input type="color" class="swatch" id="fromPicker" title="Choose a color" aria-label="Find color">
+        <input type="text" id="fromHex" maxlength="7" spellcheck="false" aria-label="Find color hex">
+        <button type="button" class="pick" id="fromPick" title="Click, then click a color in your artwork (Shift: stroke)" aria-label="Pick Find color from artwork">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M13.3 2.7a2 2 0 0 0-2.8 0L8.9 4.3 8.2 3.6 7.1 4.7l.7.7-5.1 5.1a1 1 0 0 0-.3.6l-.3 2.3-.6.6 1.1 1.1.6-.6 2.3-.3a1 1 0 0 0 .6-.3l5.1-5.1.7.7 1.1-1.1-.7-.7 1.6-1.6a2 2 0 0 0 0-2.8ZM5.3 12.4l-1.9.3.3-1.9 5.1-5.1 1.6 1.6Z"/></svg>
+        </button>
+      </div>
 
-    <div class="color-row">
-      <span class="label">Replace</span>
-      <input type="color" class="swatch" id="toPicker" title="Choose a color" aria-label="Replace color">
-      <input type="text" id="toHex" maxlength="7" spellcheck="false" aria-label="Replace color hex">
-      <button type="button" class="pick" id="toPick" title="Click, then click a color in your artwork (Shift: stroke)" aria-label="Pick Replace color from artwork">
-        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M13.3 2.7a2 2 0 0 0-2.8 0L8.9 4.3 8.2 3.6 7.1 4.7l.7.7-5.1 5.1a1 1 0 0 0-.3.6l-.3 2.3-.6.6 1.1 1.1.6-.6 2.3-.3a1 1 0 0 0 .6-.3l5.1-5.1.7.7 1.1-1.1-.7-.7 1.6-1.6a2 2 0 0 0 0-2.8ZM5.3 12.4l-1.9.3.3-1.9 5.1-5.1 1.6 1.6Z"/></svg>
-      </button>
-    </div>
+      <div class="flip-row">
+        <button type="button" id="flip" title="Swap Find and Replace">&#8645;</button>
+      </div>
 
-    <div class="field">
-      <label for="tolerance">Tolerance <output id="tolValue">2</output>%</label>
-      <input type="range" id="tolerance" min="0" max="50" step="1" value="2">
-    </div>
+      <div class="color-row">
+        <span class="label">Replace</span>
+        <input type="color" class="swatch" id="toPicker" title="Choose a color" aria-label="Replace color">
+        <input type="text" id="toHex" maxlength="7" spellcheck="false" aria-label="Replace color hex">
+        <button type="button" class="pick" id="toPick" title="Click, then click a color in your artwork (Shift: stroke)" aria-label="Pick Replace color from artwork">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M13.3 2.7a2 2 0 0 0-2.8 0L8.9 4.3 8.2 3.6 7.1 4.7l.7.7-5.1 5.1a1 1 0 0 0-.3.6l-.3 2.3-.6.6 1.1 1.1.6-.6 2.3-.3a1 1 0 0 0 .6-.3l5.1-5.1.7.7 1.1-1.1-.7-.7 1.6-1.6a2 2 0 0 0 0-2.8ZM5.3 12.4l-1.9.3.3-1.9 5.1-5.1 1.6 1.6Z"/></svg>
+        </button>
+      </div>
+
+      <div class="field">
+        <label for="tolerance">Tolerance <output id="tolValue">2</output>%</label>
+        <input type="range" id="tolerance" min="0" max="50" step="1" value="2">
+      </div>
+    </section>
+
+    <section class="pane" id="shiftPane" role="tabpanel" hidden>
+      <div class="segmented" id="modelSwitch" role="radiogroup" aria-label="Color model">
+        <button type="button" data-model="rgb" aria-checked="true" role="radio">RGB</button>
+        <button type="button" data-model="cmyk" aria-checked="false" role="radio">CMYK</button>
+        <button type="button" data-model="hsb" aria-checked="false" role="radio">HSB</button>
+      </div>
+      <div id="sliders"></div>
+      <div class="reset-row">
+        <button type="button" id="resetShift" class="link">Reset</button>
+      </div>
+      <div class="preview">
+        <div class="preview-head">
+          <span title="Top: current color. Bottom: after the shift.">Preview</span>
+          <span id="previewInfo"></span>
+          <button type="button" id="refreshPreview" class="link" title="Reload the colors from your selection">Refresh</button>
+        </div>
+        <div id="previewChips" class="chips"></div>
+      </div>
+    </section>
 
     <fieldset>
       <legend>Scope</legend>
@@ -47,10 +74,10 @@
       <label><input type="checkbox" id="text" checked> Text</label>
     </fieldset>
 
-    <button type="button" id="swap" class="primary">Swap colors</button>
+    <button type="button" id="apply" class="primary">Swap colors</button>
     <p id="status" role="status"></p>
   </main>
-  <footer class="version">v0.2</footer>
+  <footer class="version">v0.3</footer>
   <script src="js/main.js"></script>
 </body>
 </html>

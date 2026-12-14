@@ -147,10 +147,214 @@
     to.set(a);
   });
 
+  /* ---------- Modes: Replace / Shift ---------- */
+
+  // Channels per color model for Shift mode. Amounts are added to each color.
+  var MODELS = {
+    rgb: [
+      { name: "R", title: "Red", min: -255, max: 255, unit: "" },
+      { name: "G", title: "Green", min: -255, max: 255, unit: "" },
+      { name: "B", title: "Blue", min: -255, max: 255, unit: "" }
+    ],
+    cmyk: [
+      { name: "C", title: "Cyan", min: -100, max: 100, unit: "%" },
+      { name: "M", title: "Magenta", min: -100, max: 100, unit: "%" },
+      { name: "Y", title: "Yellow", min: -100, max: 100, unit: "%" },
+      { name: "K", title: "Black", min: -100, max: 100, unit: "%" }
+    ],
+    hsb: [
+      { name: "H", title: "Hue", min: -180, max: 180, unit: "\u00b0" },
+      { name: "S", title: "Saturation", min: -100, max: 100, unit: "%" },
+      { name: "B", title: "Brightness", min: -100, max: 100, unit: "%" }
+    ]
+  };
+
+  var mode = "replace";
+  var model = "rgb";
+  var amounts = { rgb: [0, 0, 0], cmyk: [0, 0, 0, 0], hsb: [0, 0, 0] };
+  var loading = false;
+  var tabs = Array.prototype.slice.call(document.querySelectorAll(".tab"));
+  var modelButtons = Array.prototype.slice.call(document.querySelectorAll("#modelSwitch button"));
+
+  function setMode(m) {
+    mode = m === "shift" ? "shift" : "replace";
+    tabs.forEach(function (tab) {
+      tab.setAttribute("aria-selected", String(tab.getAttribute("data-mode") === mode));
+    });
+    $("replacePane").hidden = mode !== "replace";
+    $("shiftPane").hidden = mode !== "shift";
+    $("apply").textContent = mode === "shift" ? "Shift colors" : "Swap colors";
+    if (mode === "shift") {
+      stopPicking(true);
+      refreshPreview();
+    }
+    showStatus("");
+    save();
+  }
+
+  function setModel(m) {
+    model = MODELS[m] ? m : "rgb";
+    modelButtons.forEach(function (b) {
+      b.setAttribute("aria-checked", String(b.getAttribute("data-model") === model));
+    });
+    renderSliders();
+    save();
+    schedulePreview();
+  }
+
+  // Whole number within [min, max], or null while the field is mid-edit.
+  function parseAmount(value, ch) {
+    if (value === "" || value === "-") return null;
+    var n = Math.round(Number(value));
+    if (isNaN(n)) return null;
+    return Math.max(ch.min, Math.min(ch.max, n));
+  }
+
+  function renderSliders() {
+    var box = $("sliders");
+    box.innerHTML = "";
+    MODELS[model].forEach(function (ch, i) {
+      var id = "shift-" + model + "-" + i;
+      var row = document.createElement("div");
+      row.className = "slider-row";
+      row.innerHTML =
+        '<label for="' + id + '" title="' + ch.title + '">' + ch.name + "</label>" +
+        '<input type="range" id="' + id + '" min="' + ch.min + '" max="' + ch.max + '" step="1"' +
+        ' title="' + ch.title + ' (double-click to reset)">' +
+        '<input type="number" min="' + ch.min + '" max="' + ch.max + '" step="1" aria-label="' + ch.title + ' amount">' +
+        '<span class="unit">' + ch.unit + "</span>";
+      var range = row.children[1], num = row.children[2];
+      range.value = num.value = amounts[model][i];
+
+      function setValue(v) {
+        amounts[model][i] = v;
+        range.value = v;
+        num.value = v;
+        save();
+        schedulePreview();
+      }
+
+      range.addEventListener("input", function () { setValue(Number(range.value)); });
+      range.addEventListener("dblclick", function () { setValue(0); });
+      num.addEventListener("input", function () {
+        var v = parseAmount(num.value, ch);
+        if (v !== null) {
+          amounts[model][i] = v;
+          range.value = v;
+          save();
+          schedulePreview();
+        }
+      });
+      num.addEventListener("change", function () { num.value = amounts[model][i]; });
+      box.appendChild(row);
+    });
+  }
+
+  tabs.forEach(function (tab) {
+    tab.addEventListener("click", function () { setMode(tab.getAttribute("data-mode")); });
+  });
+  modelButtons.forEach(function (b) {
+    b.addEventListener("click", function () { setModel(b.getAttribute("data-model")); });
+  });
+  $("resetShift").addEventListener("click", function () {
+    amounts[model] = MODELS[model].map(function () { return 0; });
+    renderSliders();
+    save();
+    schedulePreview();
+  });
+
+  /* ---------- Shift preview ----------
+   * The host collects the distinct colors in the scope once (refreshPreview),
+   * then shifts just those on every slider move (schedulePreview), so the
+   * preview matches exactly what Shift colors will do.
+   */
+
+  var preview = { loaded: false, busy: false, again: false, timer: null };
+
+  function showPreviewMessage(message) {
+    var box = $("previewChips");
+    box.innerHTML = "";
+    var p = document.createElement("p");
+    p.className = "preview-empty";
+    p.textContent = message;
+    box.appendChild(p);
+    $("previewInfo").textContent = "";
+  }
+
+  function renderChips(res) {
+    var box = $("previewChips");
+    box.innerHTML = "";
+    res.before.forEach(function (before, i) {
+      var after = res.after[i];
+      var chip = document.createElement("div");
+      chip.className = "chip";
+      chip.title = before.toUpperCase() + " \u2192 " + after.toUpperCase();
+      var top = document.createElement("span");
+      var bottom = document.createElement("span");
+      top.style.background = before;
+      bottom.style.background = after;
+      chip.appendChild(top);
+      chip.appendChild(bottom);
+      box.appendChild(chip);
+    });
+    $("previewInfo").textContent = res.total > res.before.length
+      ? res.before.length + " of " + res.total + " colors"
+      : plural(res.total, "color");
+  }
+
+  // Reloads the colors to preview from the current selection or document.
+  function refreshPreview() {
+    if (mode !== "shift") return;
+    var f = readForm();
+    var opts = { scope: f.scope, fills: f.fills, strokes: f.strokes, text: f.text };
+    callHost("ColorSwapper.collectColors(" + JSON.stringify(opts) + ")").then(function (res) {
+      preview.loaded = !!(res.ok && res.total);
+      if (!res.ok) {
+        showPreviewMessage(res.error);
+      } else if (!res.total) {
+        showPreviewMessage("No solid colors to preview.");
+      } else {
+        runPreview();
+      }
+    });
+  }
+
+  function schedulePreview() {
+    if (!preview.loaded || mode !== "shift") return;
+    clearTimeout(preview.timer);
+    preview.timer = setTimeout(runPreview, 30);
+  }
+
+  // One request at a time; moves made meanwhile are sent when it returns.
+  function runPreview() {
+    if (preview.busy) {
+      preview.again = true;
+      return;
+    }
+    preview.busy = true;
+    var opts = { model: model, amounts: amounts[model] };
+    callHost("ColorSwapper.previewShift(" + JSON.stringify(opts) + ")").then(function (res) {
+      preview.busy = false;
+      if (res.ok) renderChips(res);
+      else showPreviewMessage(res.error);
+      if (preview.again) {
+        preview.again = false;
+        runPreview();
+      }
+    });
+  }
+
+  $("refreshPreview").addEventListener("click", refreshPreview);
+  // The selection may have changed while you were working in Illustrator.
+  window.addEventListener("focus", refreshPreview);
+
   /* ---------- Settings ---------- */
 
   function readForm() {
     return {
+      mode: mode,
+      model: model,
+      amounts: amounts,
       from: from.get(),
       to: to.get(),
       tolerance: Number($("tolerance").value),
@@ -162,6 +366,7 @@
   }
 
   function save() {
+    if (loading) return;
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(readForm())); } catch (e) { /* ignore */ }
   }
 
@@ -169,6 +374,7 @@
     var s = null;
     try { s = JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch (e) { /* ignore */ }
     s = s || {};
+    loading = true;
     from.set(normalizeHex(s.from || "") || "#ff0000");
     to.set(normalizeHex(s.to || "") || "#0000ff");
     if (typeof s.tolerance === "number") $("tolerance").value = s.tolerance;
@@ -180,14 +386,29 @@
       if (typeof s[id] === "boolean") $(id).checked = s[id];
     });
     $("tolValue").textContent = $("tolerance").value;
+    if (s.amounts) {
+      Object.keys(MODELS).forEach(function (m) {
+        var a = s.amounts[m];
+        if (Array.isArray(a) && a.length === MODELS[m].length) {
+          amounts[m] = a.map(function (v, i) { return parseAmount(v, MODELS[m][i]) || 0; });
+        }
+      });
+    }
+    setModel(s.model);
+    setMode(s.mode);
+    loading = false;
   }
 
   $("tolerance").addEventListener("input", function () {
     $("tolValue").textContent = this.value;
   });
-  document.querySelector("main").addEventListener("change", save);
+  document.querySelector("main").addEventListener("change", function (ev) {
+    save();
+    var t = ev.target;
+    if (t.name === "scope" || t.id === "fills" || t.id === "strokes" || t.id === "text") refreshPreview();
+  });
 
-  /* ---------- Swap ---------- */
+  /* ---------- Apply ---------- */
 
   function showStatus(message, isError) {
     var el = $("status");
@@ -207,18 +428,38 @@
   });
   window.addEventListener("beforeunload", function () { stopPicking(true); });
 
-  $("swap").addEventListener("click", function () {
+  $("apply").addEventListener("click", function () {
     stopPicking(true);
-    var opts = readForm();
-    if (!opts.fills && !opts.strokes) {
+    var f = readForm();
+    if (!f.fills && !f.strokes) {
       showStatus("Turn on fills, strokes or both.", true);
       return;
     }
+    var shared = { scope: f.scope, fills: f.fills, strokes: f.strokes, text: f.text };
+    var script, none;
+    if (mode === "shift") {
+      var a = amounts[model];
+      if (a.every(function (v) { return v === 0; })) {
+        showStatus("Move a slider first.", true);
+        return;
+      }
+      shared.model = model;
+      shared.amounts = a;
+      script = "ColorSwapper.shift(" + JSON.stringify(shared) + ")";
+      none = "No solid colors found.";
+    } else {
+      shared.from = f.from;
+      shared.to = f.to;
+      shared.tolerance = f.tolerance;
+      script = "ColorSwapper.swap(" + JSON.stringify(shared) + ")";
+      none = "No matching colors found.";
+    }
+
     var button = this;
     button.disabled = true;
-    showStatus("Working…");
+    showStatus("Working\u2026");
 
-    callHost("ColorSwapper.swap(" + JSON.stringify(opts) + ")").then(function (res) {
+    callHost(script).then(function (res) {
       button.disabled = false;
       if (!res.ok) {
         showStatus(res.error, true);
@@ -227,9 +468,10 @@
       var parts = [];
       if (res.paths) parts.push(plural(res.paths, "object"));
       if (res.chars) parts.push(plural(res.chars, "text character"));
-      var msg = parts.length ? "Recolored " + parts.join(" and ") + "." : "No matching colors found.";
+      var msg = parts.length ? "Recolored " + parts.join(" and ") + "." : none;
       if (res.skipped) msg += " Skipped " + res.skipped + " that couldn't be edited.";
       showStatus(msg);
+      if (mode === "shift") refreshPreview();
     });
   });
 

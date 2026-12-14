@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <ExtensionManifest Version="7.0"
                    ExtensionBundleId="com.colorswapper.panel"
-                   ExtensionBundleVersion="0.2.0"
+                   ExtensionBundleVersion="0.3.0"
                    ExtensionBundleName="Color Swapper"
                    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <ExtensionList>
-    <Extension Id="com.colorswapper.panel.main" Version="0.2.0" />
+    <Extension Id="com.colorswapper.panel.main" Version="0.3.0" />
   </ExtensionList>
 
   <ExecutionEnvironment>
@@ -37,7 +37,7 @@
           <Geometry>
             <Size>
               <Width>260</Width>
-              <Height>440</Height>
+              <Height>540</Height>
             </Size>
             <MinSize>
               <Width>220</Width>
