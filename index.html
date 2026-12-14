@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Color Swapper</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <main>
+    <div class="color-row">
+      <span class="label">Find</span>
+      <input type="color" id="fromPicker" aria-label="Find color">
+      <input type="text" id="fromHex" maxlength="7" spellcheck="false" aria-label="Find color hex">
+      <button type="button" id="fromPick" title="Use the fill of the selected object (Shift-click: stroke)">Pick</button>
+    </div>
+
+    <div class="flip-row">
+      <button type="button" id="flip" title="Swap Find and Replace">&#8645;</button>
+    </div>
+
+    <div class="color-row">
+      <span class="label">Replace</span>
+      <input type="color" id="toPicker" aria-label="Replace color">
+      <input type="text" id="toHex" maxlength="7" spellcheck="false" aria-label="Replace color hex">
+      <button type="button" id="toPick" title="Use the fill of the selected object (Shift-click: stroke)">Pick</button>
+    </div>
+
+    <div class="field">
+      <label for="tolerance">Tolerance <output id="tolValue">2</output>%</label>
+      <input type="range" id="tolerance" min="0" max="50" step="1" value="2">
+    </div>
+
+    <fieldset>
+      <legend>Scope</legend>
+      <label><input type="radio" name="scope" value="selection" checked> Selection</label>
+      <label><input type="radio" name="scope" value="document"> Whole document</label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Apply to</legend>
+      <label><input type="checkbox" id="fills" checked> Fills</label>
+      <label><input type="checkbox" id="strokes" checked> Strokes</label>
+      <label><input type="checkbox" id="text" checked> Text</label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Options</legend>
+      <label title="Colors matching Replace also become Find"><input type="checkbox" id="exchange"> Exchange both ways</label>
+      <label><input type="checkbox" id="skipLocked" checked> Skip locked &amp; hidden</label>
+    </fieldset>
+
+    <button type="button" id="swap" class="primary">Swap colors</button>
+    <p id="status" role="status"></p>
+  </main>
+  <script src="js/main.js"></script>
+</body>
+</html>
