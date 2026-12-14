@@ -157,9 +157,7 @@
       scope: document.querySelector('input[name="scope"]:checked').value,
       fills: $("fills").checked,
       strokes: $("strokes").checked,
-      text: $("text").checked,
-      exchange: $("exchange").checked,
-      skipLocked: $("skipLocked").checked
+      text: $("text").checked
     };
   }
 
@@ -178,7 +176,7 @@
       var radio = document.querySelector('input[name="scope"][value="' + s.scope + '"]');
       if (radio) radio.checked = true;
     }
-    ["fills", "strokes", "text", "exchange", "skipLocked"].forEach(function (id) {
+    ["fills", "strokes", "text"].forEach(function (id) {
       if (typeof s[id] === "boolean") $(id).checked = s[id];
     });
     $("tolValue").textContent = $("tolerance").value;

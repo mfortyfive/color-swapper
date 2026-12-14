@@ -8,8 +8,7 @@ An Illustrator panel (CEP extension) that replaces one color with another in the
 - **Tolerance**: also matches near colors (0% = exact, measured as distance in RGB).
 - **Scope**: the current selection (including inside groups, compound paths and selected text) or the whole document.
 - **Apply to**: fills, strokes and text characters, each switchable.
-- **Exchange both ways**: Find becomes Replace and Replace becomes Find in one pass.
-- **Skip locked & hidden** objects and layers when working on the whole document.
+- Locked and hidden objects and layers are left alone when working on the whole document.
 - Works in RGB and CMYK documents. RGB, CMYK, grayscale, Lab and spot colors are all matched; the new color is created in the document's color mode.
 - Follows Illustrator's light/dark UI theme and remembers your last settings.
 
