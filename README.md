@@ -2,6 +2,11 @@
 
 An Illustrator panel (CEP extension) that replaces one color with another in the selection or across the whole document.
 
+<p>
+  <img src="docs/screenshots/replace.png" alt="Replace mode: Find and Replace colors with eyedroppers, tolerance, scope and Apply to options" width="260">
+  <img src="docs/screenshots/shift.png" alt="Shift mode: HSB sliders with a before/after color preview" width="260">
+</p>
+
 ## Features
 
 The panel has two modes, switched with the tabs at the top: **Replace** swaps one color for another, and **Shift** moves every color by a set amount.
