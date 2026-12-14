@@ -60,4 +60,23 @@ To remove it: `.\install.ps1 -Uninstall`.
 
 ## Distributing
 
-To share it with others, the extension must be signed and packaged as a `.zxp` with Adobe's [ZXPSignCmd](https://github.com/Adobe-CEP/CEP-Resources/tree/master/ZXPSignCMD); users then install it with a ZXP installer, without needing `PlayerDebugMode`.
+```powershell
+.\package.ps1
+```
+
+This builds `dist\ColorSwapper-<version>.zxp`, a signed package that installs without `PlayerDebugMode`:
+
+- On first run it downloads Adobe's [ZXPSignCmd](https://github.com/Adobe-CEP/CEP-Resources/tree/master/ZXPSignCMD) into `tools\` and creates a self-signed certificate in `%USERPROFILE%\.colorswapper-signing`. **Back that folder up.** Updates must be signed with the same certificate.
+- It copies only the panel's files (no `.debug`, scripts or docs) into `build\`, signs them with a timestamp, and verifies the signature.
+
+To install the `.zxp`, use Adobe's installer that comes with Creative Cloud:
+
+```powershell
+& "C:\Program Files\Common Files\Adobe\Adobe Desktop Common\RemoteComponents\UPI\UnifiedPluginInstallerAgent\UnifiedPluginInstallerAgent.exe" /install ColorSwapper-1.0.zxp
+```
+
+On macOS: `/Library/Application\ Support/Adobe/Adobe\ Desktop\ Common/RemoteComponents/UPI/UnifiedPluginInstallerAgent/UnifiedPluginInstallerAgent.app/Contents/MacOS/UnifiedPluginInstallerAgent --install ColorSwapper-1.0.zxp`. A ZXP installer app such as ZXPInstaller also works.
+
+## License
+
+[MIT](LICENSE)

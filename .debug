@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <ExtensionList>
-  <Extension Id="com.colorswapper.panel.main">
+  <Extension Id="dev.cwpark.colorswapper.panel">
     <HostList>
       <!-- With PlayerDebugMode on, open http://localhost:8088 in Chrome to debug the panel -->
       <Host Name="ILST" Port="8088" />

@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <ExtensionManifest Version="7.0"
-                   ExtensionBundleId="com.colorswapper.panel"
-                   ExtensionBundleVersion="0.3.0"
+                   ExtensionBundleId="dev.cwpark.colorswapper"
+                   ExtensionBundleVersion="1.0.0"
                    ExtensionBundleName="Color Swapper"
                    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <ExtensionList>
-    <Extension Id="com.colorswapper.panel.main" Version="0.3.0" />
+    <Extension Id="dev.cwpark.colorswapper.panel" Version="1.0.0" />
   </ExtensionList>
 
   <ExecutionEnvironment>
@@ -22,7 +22,7 @@
   </ExecutionEnvironment>
 
   <DispatchInfoList>
-    <Extension Id="com.colorswapper.panel.main">
+    <Extension Id="dev.cwpark.colorswapper.panel">
       <DispatchInfo>
         <Resources>
           <MainPath>./index.html</MainPath>

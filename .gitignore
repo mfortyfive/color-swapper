@@ -8,3 +8,8 @@ Thumbs.db
 *.zxp
 *.p12
 dist/
+
+# Packaging
+build/
+tools/
+.rnd
